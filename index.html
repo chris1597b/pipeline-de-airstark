@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIRSTARK — Pipeline Médico IA v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0a1628;
+  --navy2: #0f2040;
+  --navy3: #152950;
+  --panel: #111d33;
+  --panel2: #182640;
+  --border: rgba(100,160,255,0.12);
+  --border2: rgba(100,160,255,0.22);
+  --blue: #3d8ef0;
+  --blue2: #5ba3ff;
+  --cyan: #26c6da;
+  --teal: #00bfa5;
+  --green: #4caf50;
+  --green2: #69f0ae;
+  --orange: #ffa726;
+  --red: #ef5350;
+  --yellow: #ffd740;
+  --purple: #7c4dff;
+  --text: #e8edf7;
+  --text2: #8fa8c8;
+  --text3: #5c7090;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --head: 'Space Grotesk', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--navy);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+header {
+  background: linear-gradient(135deg, #0a1628 0%, #0d1e3a 60%, #102040 100%);
+  border-bottom: 1px solid var(--border2);
+  padding: 28px 40px 24px;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute;
+  top: -40px; right: -60px;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(61,142,240,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.header-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo-icon {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--blue), var(--cyan));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--head); font-weight: 700; font-size: 16px; color: #fff;
+  letter-spacing: 0.5px;
+}
+.logo-text h1 { font-family: var(--head); font-size: 22px; font-weight: 700; color: #fff; letter-spacing: 0.3px; }
+.logo-text p { font-size: 12px; color: var(--text2); margin-top: 1px; }
+.header-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 11px; color: var(--text2);
+  font-family: var(--mono);
+}
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; }
+.dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot-blue  { background: var(--blue); box-shadow: 0 0 6px var(--blue); }
+.dot-orange{ background: var(--orange); }
+
+/* ── PIPELINE BAR ── */
+.pipeline-bar {
+  display: flex;
+  align-items: stretch;
+  padding: 20px 40px;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  overflow-x: auto;
+}
+.pb-step {
+  flex: 1; min-width: 160px;
+  display: flex; align-items: center; gap: 0;
+  cursor: pointer;
+}
+.pb-node {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  transition: all 0.2s;
+  width: 100%;
+}
+.pb-node:hover { border-color: var(--blue); }
+.pb-node.active { border-color: var(--blue); background: rgba(61,142,240,0.08); }
+.pb-node.done { border-color: var(--teal); background: rgba(0,191,165,0.06); }
+.pb-node.done .pb-num { background: var(--teal); }
+.pb-num {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 11px; font-weight: 600; color: #fff;
+  flex-shrink: 0;
+}
+.pb-node.active .pb-num { background: var(--blue); }
+.pb-info { min-width: 0; }
+.pb-info small { display: block; font-size: 10px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.8px; }
+.pb-info span { display: block; font-size: 12px; color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-arrow {
+  flex-shrink: 0;
+  width: 32px; height: 2px;
+  background: linear-gradient(90deg, var(--border2), var(--border));
+  position: relative;
+}
+.pb-arrow::after {
+  content: '';
+  position: absolute; right: 0; top: -4px;
+  border: 5px solid transparent;
+  border-left: 8px solid var(--border2);
+}
+
+/* ── MAIN LAYOUT ── */
+.main { display: grid; grid-template-columns: 1fr 380px; gap: 0; min-height: calc(100vh - 180px); }
+.content-area { padding: 32px 40px; border-right: 1px solid var(--border); overflow-y: auto; }
+.sidebar { padding: 24px; overflow-y: auto; background: var(--panel); }
+
+/* ── STEP PANEL ── */
+.step-panel { display: none; }
+.step-panel.visible { display: block; }
+
+.step-header {
+  display: flex; align-items: flex-start; gap: 16px;
+  margin-bottom: 24px;
+}
+.step-num-big {
+  width: 48px; height: 48px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--head); font-size: 18px; font-weight: 700; color: #fff;
+  flex-shrink: 0;
+}
+.step-header-text h2 { font-family: var(--head); font-size: 20px; font-weight: 600; color: #fff; }
+.step-header-text p { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+.actor-row {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.actor-tag {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.actor-tag .label { color: var(--text3); font-family: var(--mono); font-size: 10px; text-transform: uppercase; margin-right: 2px; }
+.actor-tag .val { color: var(--text2); }
+
+/* ── IO GRID ── */
+.io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.io-box {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+}
+.io-box h4 {
+  font-size: 10px; font-family: var(--mono); text-transform: uppercase;
+  letter-spacing: 0.8px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+}
+.io-box h4.in { color: var(--blue2); }
+.io-box h4.out { color: var(--teal); }
+.io-item {
+  display: flex; align-items: flex-start; gap: 6px;
+  font-size: 12px; color: var(--text2);
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.io-item:last-child { border-bottom: none; }
+.io-item::before { content: '›'; color: var(--text3); flex-shrink: 0; margin-top: 1px; }
+
+/* ── TERMINAL ── */
+.terminal {
+  background: #060d1a;
+  border: 1px solid rgba(61,142,240,0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  font-family: var(--mono);
+}
+.terminal-bar {
+  background: #0a1420;
+  border-bottom: 1px solid rgba(61,142,240,0.1);
+  padding: 8px 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.terminal-bar .circles { display: flex; gap: 5px; }
+.terminal-bar .circles span { width: 10px; height: 10px; border-radius: 50%; }
+.term-red    { background: #ff5f57; }
+.term-yellow { background: #ffbd2e; }
+.term-green  { background: #28ca41; }
+.terminal-bar .filename { font-size: 11px; color: var(--text3); margin-left: 8px; }
+.terminal-body { padding: 16px; font-size: 12px; line-height: 1.8; min-height: 80px; }
+.t-prompt { color: var(--teal); }
+.t-cmd    { color: var(--text); }
+.t-comment{ color: #3a5a7a; }
+.t-output { color: var(--text2); display: block; padding-left: 20px; }
+.t-success{ color: var(--green2); display: block; padding-left: 20px; }
+.t-error  { color: var(--red); display: block; padding-left: 20px; }
+.t-warn   { color: var(--orange); display: block; padding-left: 20px; }
+.t-key    { color: var(--blue2); }
+.t-val    { color: var(--yellow); }
+.t-str    { color: var(--orange); }
+.t-num    { color: var(--purple); }
+.t-bool   { color: var(--cyan); }
+
+/* ── RUN BUTTON ── */
+.run-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg, var(--blue), #2a7ce0);
+  border: none; border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 13px; font-weight: 600; color: #fff;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.2s;
+  margin-bottom: 16px;
+}
+.run-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(61,142,240,0.35); }
+.run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.run-btn.done-btn {
+  background: linear-gradient(135deg, var(--teal), #00897b);
+}
+.run-icon { font-size: 14px; }
+
+/* ── VALIDATION CARD ── */
+.validation-card {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin-bottom: 16px;
+  display: none;
+}
+.validation-card.show { display: block; }
+.vc-header {
+  padding: 10px 14px;
+  font-size: 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.8px;
+  font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.vc-header.pass { background: rgba(0,191,165,0.1); color: var(--teal); border-bottom: 1px solid rgba(0,191,165,0.2); }
+.vc-header.warn { background: rgba(255,167,38,0.1); color: var(--orange); border-bottom: 1px solid rgba(255,167,38,0.2); }
+.vc-body { padding: 12px 14px; background: rgba(0,0,0,0.2); }
+.vc-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.vc-row:last-child { border-bottom: none; }
+.vc-row .metric { color: var(--text2); }
+.vc-row .value { font-family: var(--mono); font-weight: 600; }
+.vc-row .value.ok { color: var(--green2); }
+.vc-row .value.warn { color: var(--orange); }
+.vc-row .value.fail { color: var(--red); }
+
+/* ── CORRECTION BANNER ── */
+.correction {
+  background: rgba(124,77,255,0.08);
+  border: 1px solid rgba(124,77,255,0.2);
+  border-left: 3px solid var(--purple);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.correction .correction-label {
+  font-size: 10px; font-family: var(--mono); text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--purple); margin-bottom: 6px; font-weight: 600;
+}
+.correction .text { color: var(--text2); line-height: 1.6; }
+.correction .text strong { color: var(--text); }
+
+/* ── NOTE BOX ── */
+.note-box {
+  background: rgba(61,142,240,0.06);
+  border: 1px solid rgba(61,142,240,0.15);
+  border-left: 3px solid var(--blue);
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 12px; color: var(--text2);
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+.note-box strong { color: var(--blue2); }
+
+/* ── SIDEBAR ── */
+.sidebar-title {
+  font-size: 11px; font-family: var(--mono); text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--text3);
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.json-viewer {
+  background: #060d1a;
+  border: 1px solid rgba(61,142,240,0.15);
+  border-radius: 8px;
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.9;
+  min-height: 200px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+.json-placeholder { color: var(--text3); font-style: italic; }
+.json-k  { color: var(--blue2); }
+.json-s  { color: var(--orange); }
+.json-n  { color: var(--purple); }
+.json-b  { color: var(--cyan); }
+.json-c  { color: #3a5a7a; }
+
+.progress-section { margin-bottom: 20px; }
+.progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; }
+.progress-label { color: var(--text2); }
+.progress-pct { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+.progress-bar-wrap { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; margin-bottom: 10px; }
+.progress-bar { height: 4px; border-radius: 2px; transition: width 0.6s ease; }
+.pbar-1 { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+.pbar-2 { background: linear-gradient(90deg, var(--cyan), var(--teal)); }
+.pbar-3 { background: linear-gradient(90deg, var(--teal), var(--green)); }
+.pbar-4 { background: linear-gradient(90deg, var(--green), var(--green2)); }
+
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+.summary-card {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+}
+.summary-card .s-val { font-family: var(--head); font-size: 22px; font-weight: 700; }
+.summary-card .s-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.5px; }
+
+.chatbot-demo {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.chatbot-header {
+  background: rgba(0,0,0,0.2);
+  padding: 10px 14px;
+  font-size: 11px; color: var(--text3);
+  font-family: var(--mono);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.chatbot-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.chat-msg { border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5; max-width: 90%; }
+.chat-user { background: rgba(61,142,240,0.12); border: 1px solid rgba(61,142,240,0.2); color: var(--text2); align-self: flex-end; text-align: right; }
+.chat-ai { background: rgba(0,191,165,0.06); border: 1px solid rgba(0,191,165,0.15); color: var(--text); align-self: flex-start; }
+.chat-ai strong { color: var(--cyan); }
+
+/* ── NAV BOTTOM ── */
+.step-nav { display: flex; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.nav-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 12px; color: var(--text2);
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.15s;
+}
+.nav-btn:hover { border-color: var(--blue); color: var(--blue2); }
+.nav-btn.primary {
+  background: rgba(61,142,240,0.1);
+  border-color: var(--blue);
+  color: var(--blue2);
+  margin-left: auto;
+}
+
+/* ── SPINNER ── */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+
+/* ── CURSOR BLINK ── */
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.cursor { animation: blink 1s infinite; }
+
+/* ── TYPING ── */
+.typed-line { min-height: 1.4em; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+section.separator { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+  .sidebar { border-top: 1px solid var(--border); }
+  .content-area { border-right: none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div class="logo">
+      <div class="logo-icon">AI</div>
+      <div class="logo-text">
+        <h1>AIRSTARK Pipeline v2.0</h1>
+        <p>Flujo Médico IA — Del Dato DICOM al Quirófano Inteligente · Chiclayo, Perú</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="badge"><span class="dot dot-green"></span> v2.0 Corregida</div>
+      <div class="badge"><span class="dot dot-blue"></span> TRL 6–7</div>
+      <div class="badge"><span class="dot dot-orange"></span> MVP Pre-semilla</div>
+    </div>
+  </div>
+</header>
+
+<div class="pipeline-bar" id="pipelineBar">
+  <div class="pb-step" onclick="goStep(0)">
+    <div class="pb-node active" id="pbn-0">
+      <div class="pb-num">1</div>
+      <div class="pb-info"><small>Paso 1</small><span>Detección + XAI</span></div>
+    </div>
+  </div>
+  <div class="pb-arrow"></div>
+  <div class="pb-step" onclick="goStep(1)">
+    <div class="pb-node" id="pbn-1">
+      <div class="pb-num">2</div>
+      <div class="pb-info"><small>Paso 2</small><span>Segmentación 3D</span></div>
+    </div>
+  </div>
+  <div class="pb-arrow"></div>
+  <div class="pb-step" onclick="goStep(2)">
+    <div class="pb-node" id="pbn-2">
+      <div class="pb-num">3</div>
+      <div class="pb-info"><small>Paso 3</small><span>Patología</span></div>
+    </div>
+  </div>
+  <div class="pb-arrow"></div>
+  <div class="pb-step" onclick="goStep(3)">
+    <div class="pb-node" id="pbn-3">
+      <div class="pb-num">4</div>
+      <div class="pb-info"><small>Paso 4</small><span>XR + IA Quirófano</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+<div class="content-area">
+
+<!-- ════════════════ PASO 1 ════════════════ -->
+<div class="step-panel visible" id="step-0">
+  <div class="step-header">
+    <div class="step-num-big" style="background:linear-gradient(135deg,#1565c0,#3d8ef0)">01</div>
+    <div class="step-header-text">
+      <h2>Detección e Interpretabilidad (XAI)</h2>
+      <p>El modelo clasifica la anomalía y genera explicaciones auditables para el equipo clínico.</p>
+    </div>
+  </div>
+
+  <div class="actor-row">
+    <div class="actor-tag"><span class="label">Actor</span><span class="val">Ing. William</span></div>
+    <div class="actor-tag"><span class="label">Stack</span><span class="val">MONAI · PyTorch · Grad-CAM · LIME</span></div>
+    <div class="actor-tag"><span class="label">Salida</span><span class="val">JSON + Heatmap PNG</span></div>
+  </div>
+
+  <div class="io-grid">
+    <div class="io-box">
+      <h4 class="in">📥 Entradas</h4>
+      <div class="io-item">Archivos DICOM (TAC / MRI)</div>
+      <div class="io-item">Datos clínicos: edad, marcadores</div>
+      <div class="io-item">Historia clínica estructurada</div>
+    </div>
+    <div class="io-box">
+      <h4 class="out">📤 Salidas</h4>
+      <div class="io-item">Probabilidad malignidad (0–1)</div>
+      <div class="io-item">Grad-CAM overlay PNG / NIfTI</div>
+      <div class="io-item">LIME JSON con pesos de factores</div>
+    </div>
+  </div>
+
+  <div class="correction">
+    <div class="correction-label">✅ Corrección aplicada — Error 1</div>
+    <div class="text">
+      <strong>Grad-CAM NO alimenta Auto3DSeg.</strong> El mapa de calor orienta visualmente al radiólogo en la interfaz de MONAI Label para identificar la región de interés. El algoritmo Auto3DSeg recibe únicamente pares imagen/máscara (NIfTI). No existe interfaz directa entre ambos.
+    </div>
+  </div>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="circles"><span class="term-red"></span><span class="term-yellow"></span><span class="term-green"></span></div>
+      <span class="filename">paso1_deteccion.py</span>
+    </div>
+    <div class="terminal-body" id="term1">
+      <div><span class="t-prompt">$ </span><span class="t-cmd">python paso1_deteccion.py --dicom ./data/PAC001/ --output ./outputs/</span></div>
+      <span class="t-comment"># Cargando modelo MONAI entrenado...</span>
+      <span class="t-comment"># Ejecutar Grad-CAM sobre volumen 3D...</span>
+      <span class="t-comment"># Generar reporte LIME...</span>
+    </div>
+  </div>
+
+  <button class="run-btn" id="btn1" onclick="runStep1()">
+    <span class="run-icon">▶</span> Ejecutar Paso 1
+  </button>
+
+  <div class="validation-card" id="val1">
+    <div class="vc-header pass">✓ Paso 1 completado — Validación XAI</div>
+    <div class="vc-body">
+      <div class="vc-row"><span class="metric">Probabilidad malignidad</span><span class="value ok">88.3%</span></div>
+      <div class="vc-row"><span class="metric">Confianza del modelo (AUC)</span><span class="value ok">0.91</span></div>
+      <div class="vc-row"><span class="metric">Grad-CAM — región anatómica</span><span class="value ok">Páncreas cabeza</span></div>
+      <div class="vc-row"><span class="metric">LIME — factor dominante</span><span class="value ok">Irregularidad bordes (0.40)</span></div>
+      <div class="vc-row"><span class="metric">Estado para Paso 2</span><span class="value ok">✓ Listo</span></div>
+    </div>
+  </div>
+
+  <div class="step-nav">
+    <button class="nav-btn primary" onclick="goStep(1)">Paso 2: Segmentación 3D →</button>
+  </div>
+</div>
+
+<!-- ════════════════ PASO 2 ════════════════ -->
+<div class="step-panel" id="step-1">
+  <div class="step-header">
+    <div class="step-num-big" style="background:linear-gradient(135deg,#00695c,#26c6da)">02</div>
+    <div class="step-header-text">
+      <h2>Segmentación 3D — 3D Slicer + MONAI Label</h2>
+      <p>El radiólogo valida y corrige la máscara 3D propuesta por Auto3DSeg en tiempo real.</p>
+    </div>
+  </div>
+
+  <div class="actor-row">
+    <div class="actor-tag"><span class="label">Actor</span><span class="val">Radiólogo / Dr. Ríos (MVP)</span></div>
+    <div class="actor-tag"><span class="label">Stack</span><span class="val">3D Slicer + MONAI Label + Auto3DSeg</span></div>
+    <div class="actor-tag"><span class="label">Salida</span><span class="val">Máscara NIfTI + GLTF</span></div>
+  </div>
+
+  <div class="io-grid">
+    <div class="io-box">
+      <h4 class="in">📥 Entradas</h4>
+      <div class="io-item">DICOM originales (NO el Grad-CAM)</div>
+      <div class="io-item">Grad-CAM como guía visual del radiólogo</div>
+      <div class="io-item">Servidor MONAI Label (localhost:8000)</div>
+    </div>
+    <div class="io-box">
+      <h4 class="out">📤 Salidas</h4>
+      <div class="io-item">Máscara 3D validada (.nii.gz)</div>
+      <div class="io-item">Exportación a .OBJ / .GLTF para Unity</div>
+      <div class="io-item">Metadatos: volumen, dimensiones, Dice</div>
+    </div>
+  </div>
+
+  <div class="correction">
+    <div class="correction-label">✅ Corrección aplicada — Error 1 (continuación)</div>
+    <div class="text">
+      <strong>Auto3DSeg trabaja con imágenes + máscaras NIfTI reales.</strong> El Grad-CAM del Paso 1 se muestra en 3D Slicer como overlay de referencia visual para el radiólogo, pero <strong>no es procesado por Auto3DSeg</strong>. El algoritmo genera la máscara independientemente a partir del volumen DICOM.
+    </div>
+  </div>
+
+  <div class="note-box">
+    <strong>Cómo instalar MONAI Label en 3D Slicer:</strong><br>
+    1. Extensions Manager → buscar "MONAILabel" → Install &nbsp;|&nbsp;
+    2. <code style="color:var(--cyan)">monailabel start_server --app radiology --studies /data/dicom</code> &nbsp;|&nbsp;
+    3. En 3D Slicer: panel MONAILabel → localhost:8000 → Run Segmentation → editar con pincel
+  </div>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="circles"><span class="term-red"></span><span class="term-yellow"></span><span class="term-green"></span></div>
+      <span class="filename">paso2_segmentacion.sh</span>
+    </div>
+    <div class="terminal-body" id="term2">
+      <div><span class="t-prompt">$ </span><span class="t-cmd">monailabel start_server --app radiology --studies ./data/PAC001/dicom --port 8000</span></div>
+      <span class="t-comment"># Auto3DSeg inicializado — esperando solicitud del radiólogo...</span>
+      <span class="t-comment"># [3D Slicer conectado en localhost:8000]</span>
+    </div>
+  </div>
+
+  <button class="run-btn" id="btn2" onclick="runStep2()">
+    <span class="run-icon">▶</span> Ejecutar Segmentación
+  </button>
+
+  <div class="validation-card" id="val2">
+    <div class="vc-header pass">✓ Paso 2 completado — Validación del Radiólogo</div>
+    <div class="vc-body">
+      <div class="vc-row"><span class="metric">Dice Score vs gold standard</span><span class="value ok">0.82 ✓ (umbral ≥ 0.75)</span></div>
+      <div class="vc-row"><span class="metric">Volumen tumoral segmentado</span><span class="value ok">4.7 cm³</span></div>
+      <div class="vc-row"><span class="metric">Aprobación radiólogo</span><span class="value ok">✓ Validado</span></div>
+      <div class="vc-row"><span class="metric">Exportación GLTF</span><span class="value ok">PAC001_tumor.gltf</span></div>
+      <div class="vc-row"><span class="metric">Máscara NIfTI</span><span class="value ok">PAC001_mask.nii.gz</span></div>
+    </div>
+  </div>
+
+  <div class="step-nav">
+    <button class="nav-btn" onclick="goStep(0)">← Paso 1</button>
+    <button class="nav-btn primary" onclick="goStep(2)">Paso 3: Patología →</button>
+  </div>
+</div>
+
+<!-- ════════════════ PASO 3 ════════════════ -->
+<div class="step-panel" id="step-2">
+  <div class="step-header">
+    <div class="step-num-big" style="background:linear-gradient(135deg,#4527a0,#7c4dff)">03</div>
+    <div class="step-header-text">
+      <h2>Análisis Patológico — Pipeline Independiente</h2>
+      <p>El patólogo analiza la biopsia por separado e integra los resultados como metadatos al gemelo digital.</p>
+    </div>
+  </div>
+
+  <div class="actor-row">
+    <div class="actor-tag"><span class="label">Actor</span><span class="val">Dr. Andri (Patólogo)</span></div>
+    <div class="actor-tag"><span class="label">Stack</span><span class="val">QuPath · MONAI Pathology · WSI Viewer</span></div>
+    <div class="actor-tag"><span class="label">Salida</span><span class="val">JSON Metadatos + GLTF enriquecido</span></div>
+  </div>
+
+  <div class="io-grid">
+    <div class="io-box">
+      <h4 class="in">📥 Entradas</h4>
+      <div class="io-item">Imágenes WSI biopsia (.svs / .tiff)</div>
+      <div class="io-item">Informes patológicos previos</div>
+      <div class="io-item">Máscara 3D (contexto anatómico)</div>
+    </div>
+    <div class="io-box">
+      <h4 class="out">📤 Salidas</h4>
+      <div class="io-item">Etiquetas de tejido en JSON</div>
+      <div class="io-item">GLTF + JSON metadatos unificados</div>
+      <div class="io-item">Ficha estructurada para el LLM</div>
+    </div>
+  </div>
+
+  <div class="correction">
+    <div class="correction-label">✅ Corrección aplicada — Error 2</div>
+    <div class="text">
+      <strong>Radiología ≠ Patología — pipelines separados.</strong> La patología (WSI de biopsia, microscopía de tejido) <strong>no se deriva del volumen 3D (TAC/MRI)</strong>. Son modalidades completamente distintas. QuPath procesa las imágenes histológicas de forma independiente y sus resultados se integran como una <strong>capa de metadatos JSON</strong> que enriquece el gemelo digital, no como extensión del pipeline MONAI de radiología.
+    </div>
+  </div>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="circles"><span class="term-red"></span><span class="term-yellow"></span><span class="term-green"></span></div>
+      <span class="filename">paso3_patologia.groovy (QuPath script)</span>
+    </div>
+    <div class="terminal-body" id="term3">
+      <div><span class="t-prompt">$ </span><span class="t-cmd">qupath-script paso3_patologia.groovy --wsi ./data/PAC001_biopsy.svs</span></div>
+      <span class="t-comment"># Cargando imagen WSI de biopsia...</span>
+      <span class="t-comment"># Ejecutando clasificación de tejido con MONAI Pathology...</span>
+      <span class="t-comment"># Generando metadatos JSON para gemelo digital...</span>
+    </div>
+  </div>
+
+  <button class="run-btn" id="btn3" onclick="runStep3()">
+    <span class="run-icon">▶</span> Ejecutar Análisis Patológico
+  </button>
+
+  <div class="validation-card" id="val3">
+    <div class="vc-header pass">✓ Paso 3 completado — Validación del Patólogo</div>
+    <div class="vc-body">
+      <div class="vc-row"><span class="metric">Zona A — Tejido</span><span class="value ok">Necrótico ✓</span></div>
+      <div class="vc-row"><span class="metric">Zona B — Riesgo infiltración vascular</span><span class="value warn">85% ⚠ Alto</span></div>
+      <div class="vc-row"><span class="metric">Margen resección recomendado</span><span class="value warn">≥ 2.0 cm</span></div>
+      <div class="vc-row"><span class="metric">Concordancia con informe previo</span><span class="value ok">✓ Coincidente</span></div>
+      <div class="vc-row"><span class="metric">JSON integrado al GLTF</span><span class="value ok">✓ PAC001_gemelo.gltf</span></div>
+    </div>
+  </div>
+
+  <div class="step-nav">
+    <button class="nav-btn" onclick="goStep(1)">← Paso 2</button>
+    <button class="nav-btn primary" onclick="goStep(3)">Paso 4: Quirófano XR →</button>
+  </div>
+</div>
+
+<!-- ════════════════ PASO 4 ════════════════ -->
+<div class="step-panel" id="step-3">
+  <div class="step-header">
+    <div class="step-num-big" style="background:linear-gradient(135deg,#1b5e20,#4caf50)">04</div>
+    <div class="step-header-text">
+      <h2>Realidad Extendida + Asistencia IA en Quirófano</h2>
+      <p>El cirujano opera con un gemelo digital holográfico y un LLM que responde solo con datos validados del paciente.</p>
+    </div>
+  </div>
+
+  <div class="actor-row">
+    <div class="actor-tag"><span class="label">Actores</span><span class="val">Dr. Ríos + Sting</span></div>
+    <div class="actor-tag"><span class="label">Stack</span><span class="val">Unity · Meta Quest 3 · Meta Voice SDK · LLM API</span></div>
+    <div class="actor-tag"><span class="label">Salida</span><span class="val">Asistencia vocal + Log auditoría</span></div>
+  </div>
+
+  <div class="io-grid">
+    <div class="io-box">
+      <h4 class="in">📥 Entradas</h4>
+      <div class="io-item">Gemelo digital .GLTF + JSON unificado</div>
+      <div class="io-item">Passthrough cámara Meta Quest 3</div>
+      <div class="io-item">Voz del cirujano (micrófono Quest 3)</div>
+    </div>
+    <div class="io-box">
+      <h4 class="out">📤 Salidas</h4>
+      <div class="io-item">Overlay holográfico sobre campo real</div>
+      <div class="io-item">Respuestas vocales contextualizadas</div>
+      <div class="io-item">Audit log de decisiones (trazabilidad)</div>
+    </div>
+  </div>
+
+  <div class="correction">
+    <div class="correction-label">✅ Corrección aplicada — Error 3</div>
+    <div class="text">
+      <strong>LIME es apoyo informativo, no orden clínica.</strong> El LLM recibe el JSON completo del paciente (Pasos 1–3). Cuando menciona los factores LIME, los presenta como <strong>contexto explicativo</strong>, no como base de decisión. La decisión final recae siempre en el cirujano. El system prompt fuerza: <em>"Responde SOLO con datos del JSON. Nunca inventes datos clínicos."</em>
+    </div>
+  </div>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="circles"><span class="term-red"></span><span class="term-yellow"></span><span class="term-green"></span></div>
+      <span class="filename">paso4_llm_system_prompt.txt</span>
+    </div>
+    <div class="terminal-body">
+      <span class="t-comment"># System prompt del LLM clínico:</span>
+      <span class="t-output">Eres un asistente quirúrgico de solo lectura.</span>
+      <span class="t-output">Responde ÚNICAMENTE con datos del JSON del paciente provisto.</span>
+      <span class="t-output">Nunca inventes datos, nunca hagas recomendaciones fuera del JSON.</span>
+      <span class="t-output">Siempre finaliza con: "Decisión final bajo criterio del cirujano."</span>
+      <span class="t-output">Registra cada interacción en audit_log.json.</span>
+    </div>
+  </div>
+
+  <button class="run-btn" id="btn4" onclick="runStep4()">
+    <span class="run-icon">▶</span> Iniciar Sesión XR
+  </button>
+
+  <div class="validation-card" id="val4">
+    <div class="vc-header pass">✓ Gemelo Digital Completado — Sistema Listo</div>
+    <div class="vc-body">
+      <div class="vc-row"><span class="metric">GLTF cargado en Unity</span><span class="value ok">✓ PAC001_gemelo.gltf</span></div>
+      <div class="vc-row"><span class="metric">Passthrough Meta Quest 3</span><span class="value ok">✓ Activo</span></div>
+      <div class="vc-row"><span class="metric">LLM conectado al JSON</span><span class="value ok">✓ Solo lectura</span></div>
+      <div class="vc-row"><span class="metric">Audit log</span><span class="value ok">✓ Grabando</span></div>
+      <div class="vc-row"><span class="metric">Pipeline completo</span><span class="value ok">✓ Gemelo Digital 3D Validado</span></div>
+    </div>
+  </div>
+
+  <div class="chatbot-demo" id="chatbot-demo" style="display:none">
+    <div class="chatbot-header">🎙 Simulación — Chatbot IA Quirúrgico</div>
+    <div class="chatbot-body">
+      <div class="chat-msg chat-user">Sistema, ¿cuál es el riesgo si corto cerca del borde superior del tumor?</div>
+      <div class="chat-msg chat-ai">Dr. Ríos, según el análisis patológico del Dr. Andri (<strong>paso3.json</strong>): el borde superior tiene <strong>85% de probabilidad de infiltración vascular</strong>. Se recomienda margen de resección de al menos <strong>2.0 cm</strong> en esa área. Factores LIME de referencia: irregularidad de bordes (0.40), densidad de tejido (0.30). <em>Decisión final bajo criterio del cirujano.</em></div>
+    </div>
+  </div>
+
+  <div class="step-nav">
+    <button class="nav-btn" onclick="goStep(2)">← Paso 3</button>
+    <button class="nav-btn primary" onclick="goStep(0)">↺ Reiniciar Pipeline</button>
+  </div>
+</div>
+
+</div>
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<div class="sidebar">
+
+  <div class="sidebar-title">Estado del Pipeline</div>
+  <div class="progress-section">
+    <div class="progress-row"><span class="progress-label">Paso 1 — Detección XAI</span><span class="progress-pct" id="pct1">0%</span></div>
+    <div class="progress-bar-wrap"><div class="progress-bar pbar-1" id="pbar1" style="width:0%"></div></div>
+    <div class="progress-row"><span class="progress-label">Paso 2 — Segmentación 3D</span><span class="progress-pct" id="pct2">0%</span></div>
+    <div class="progress-bar-wrap"><div class="progress-bar pbar-2" id="pbar2" style="width:0%"></div></div>
+    <div class="progress-row"><span class="progress-label">Paso 3 — Patología</span><span class="progress-pct" id="pct3">0%</span></div>
+    <div class="progress-bar-wrap"><div class="progress-bar pbar-3" id="pbar3" style="width:0%"></div></div>
+    <div class="progress-row"><span class="progress-label">Paso 4 — XR + Gemelo Digital</span><span class="progress-pct" id="pct4">0%</span></div>
+    <div class="progress-bar-wrap"><div class="progress-bar pbar-4" id="pbar4" style="width:0%"></div></div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card"><div class="s-val" id="s-pasos" style="color:var(--blue)">0/4</div><div class="s-lbl">Pasos completos</div></div>
+    <div class="summary-card"><div class="s-val" id="s-errores" style="color:var(--teal)">3/3</div><div class="s-lbl">Errores corregidos</div></div>
+    <div class="summary-card"><div class="s-val" id="s-dice" style="color:var(--purple)">—</div><div class="s-lbl">Dice Score</div></div>
+    <div class="summary-card"><div class="s-val" id="s-trl" style="color:var(--orange)">6–7</div><div class="s-lbl">TRL actual</div></div>
+  </div>
+
+  <div class="sidebar-title" style="margin-top:8px">Gemelo Digital — JSON en Construcción</div>
+  <div class="json-viewer" id="jsonViewer">
+    <span class="json-placeholder">// El JSON se construye a medida<br>// que completas cada paso...</span>
+  </div>
+
+</div>
+</div>
+
+<script>
+const steps = [0, 1, 2, 3];
+const completed = [false, false, false, false];
+let currentStep = 0;
+
+function goStep(n) {
+  document.querySelectorAll('.step-panel').forEach((p, i) => {
+    p.classList.toggle('visible', i === n);
+  });
+  document.querySelectorAll('.pb-node').forEach((node, i) => {
+    node.classList.remove('active');
+    if (completed[i]) node.classList.add('done');
+    if (i === n) node.classList.add('active');
+  });
+  currentStep = n;
+}
+
+function setProgress(step, pct) {
+  document.getElementById('pbar' + step).style.width = pct + '%';
+  document.getElementById('pct' + step).textContent = pct + '%';
+}
+
+function updateSummary() {
+  const done = completed.filter(Boolean).length;
+  document.getElementById('s-pasos').textContent = done + '/4';
+  if (completed[1]) document.getElementById('s-dice').textContent = '0.82';
+}
+
+function typeLines(termId, lines, delay, cb) {
+  const el = document.getElementById(termId);
+  el.innerHTML = lines[0];
+  let i = 1;
+  const timer = setInterval(() => {
+    if (i >= lines.length) { clearInterval(timer); if (cb) cb(); return; }
+    el.innerHTML += '\n' + lines[i]; i++;
+  }, delay);
+}
+
+function renderJSON() {
+  const v = document.getElementById('jsonViewer');
+  const p1 = completed[0], p2 = completed[1], p3 = completed[2], p4 = completed[3];
+  let html = '<span class="json-c">{</span>\n';
+  html += '  <span class="json-k">"paciente_id"</span>: <span class="json-s">"PAC-2025-001"</span>,\n';
+  if (p1) {
+    html += '  <span class="json-k">"paso1_deteccion"</span>: <span class="json-c">{</span>\n';
+    html += '    <span class="json-k">"probabilidad_malignidad"</span>: <span class="json-n">0.883</span>,\n';
+    html += '    <span class="json-k">"auc"</span>: <span class="json-n">0.91</span>,\n';
+    html += '    <span class="json-k">"gradcam_region"</span>: <span class="json-s">"pancreas_cabeza"</span>,\n';
+    html += '    <span class="json-k">"lime_factores"</span>: <span class="json-c">[</span>\n';
+    html += '      <span class="json-c">{</span><span class="json-k">"factor"</span>: <span class="json-s">"irregularidad_bordes"</span>, <span class="json-k">"peso"</span>: <span class="json-n">0.40</span><span class="json-c">}</span>,\n';
+    html += '      <span class="json-k">"factor"</span>: <span class="json-s">"densidad_tejido"</span>, <span class="json-k">"peso"</span>: <span class="json-n">0.30</span><span class="json-c">}</span>\n';
+    html += '    <span class="json-c">]</span>\n';
+    html += '  <span class="json-c">}</span>' + (p2||p3||p4 ? ',' : '') + '\n';
+  } else { html += '  <span class="json-c" style="opacity:0.3">// paso1_deteccion: pendiente...</span>\n'; }
+  if (p2) {
+    html += '  <span class="json-k">"paso2_segmentacion"</span>: <span class="json-c">{</span>\n';
+    html += '    <span class="json-k">"mascara_path"</span>: <span class="json-s">"PAC001_mask.nii.gz"</span>,\n';
+    html += '    <span class="json-k">"dice_score"</span>: <span class="json-n">0.82</span>,\n';
+    html += '    <span class="json-k">"volumen_cm3"</span>: <span class="json-n">4.7</span>,\n';
+    html += '    <span class="json-k">"gltf_path"</span>: <span class="json-s">"PAC001_tumor.gltf"</span>,\n';
+    html += '    <span class="json-k">"validado_por"</span>: <span class="json-s">"Dr. Radiólogo"</span>\n';
+    html += '  <span class="json-c">}</span>' + (p3||p4 ? ',' : '') + '\n';
+  } else { html += '  <span class="json-c" style="opacity:0.3">// paso2_segmentacion: pendiente...</span>\n'; }
+  if (p3) {
+    html += '  <span class="json-k">"paso3_patologia"</span>: <span class="json-c">{</span>\n';
+    html += '    <span class="json-k">"zonaA"</span>: <span class="json-s">"tejido_necrotico"</span>,\n';
+    html += '    <span class="json-k">"riesgo_infiltracion_vascular"</span>: <span class="json-n">0.85</span>,\n';
+    html += '    <span class="json-k">"margen_reseccion_cm"</span>: <span class="json-n">2.0</span>,\n';
+    html += '    <span class="json-k">"validado_por"</span>: <span class="json-s">"Dr. Andri"</span>\n';
+    html += '  <span class="json-c">}</span>' + (p4 ? ',' : '') + '\n';
+  } else { html += '  <span class="json-c" style="opacity:0.3">// paso3_patologia: pendiente...</span>\n'; }
+  if (p4) {
+    html += '  <span class="json-k">"gemelo_digital"</span>: <span class="json-c">{</span>\n';
+    html += '    <span class="json-k">"gltf"</span>: <span class="json-s">"PAC001_gemelo_digital.gltf"</span>,\n';
+    html += '    <span class="json-k">"xr_sesion"</span>: <span class="json-b">true</span>,\n';
+    html += '    <span class="json-k">"llm_audit_log"</span>: <span class="json-s">"audit_PAC001.json"</span>\n';
+    html += '  <span class="json-c">}</span>\n';
+  } else { html += '  <span class="json-c" style="opacity:0.3">// gemelo_digital: pendiente...</span>\n'; }
+  html += '<span class="json-c">}</span>';
+  v.innerHTML = html;
+}
+
+function runStep1() {
+  const btn = document.getElementById('btn1');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Ejecutando...';
+
+  const lines = [
+    '<span class="t-prompt">$ </span><span class="t-cmd">python paso1_deteccion.py --dicom ./data/PAC001/ --output ./outputs/</span>',
+    '<span class="t-comment"># Cargando modelo MONAI (EfficientNet-B4)...</span>',
+    '<span class="t-output">Loading checkpoint: monai_pancreas_v3.pt ............. OK</span>',
+    '<span class="t-output">DICOM series loaded: 312 slices, 0.5mm spacing</span>',
+    '<span class="t-comment"># Inferencia del clasificador...</span>',
+    '<span class="t-output">Forward pass completed in 2.3s</span>',
+    '<span class="t-success">→ Probabilidad malignidad: <strong>88.3%</strong></span>',
+    '<span class="t-comment"># Generando Grad-CAM (para visualización del radiólogo, NO para Auto3DSeg)...</span>',
+    '<span class="t-output">GradCAM overlay saved: outputs/PAC001_gradcam.png</span>',
+    '<span class="t-comment"># Generando reporte LIME...</span>',
+    '<span class="t-success">→ LIME JSON saved: outputs/PAC001_step1.json</span>',
+    '<span class="t-success">✓ Paso 1 completado — AUC: 0.91</span>',
+  ];
+
+  let i = 0;
+  const el = document.getElementById('term1');
+  el.innerHTML = '';
+  const t = setInterval(() => {
+    el.innerHTML += (i > 0 ? '\n' : '') + lines[i];
+    i++;
+    if (i >= lines.length) {
+      clearInterval(t);
+      completed[0] = true;
+      document.getElementById('val1').classList.add('show');
+      document.getElementById('pbn-0').classList.add('done');
+      btn.innerHTML = '<span class="run-icon">✓</span> Paso 1 Completado';
+      btn.classList.add('done-btn');
+      setProgress(1, 100);
+      updateSummary();
+      renderJSON();
+    }
+  }, 180);
+}
+
+function runStep2() {
+  if (!completed[0]) { alert('Ejecuta el Paso 1 primero.'); return; }
+  const btn = document.getElementById('btn2');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Segmentando...';
+
+  const lines = [
+    '<span class="t-prompt">$ </span><span class="t-cmd">monailabel start_server --app radiology --studies ./data/PAC001/dicom --port 8000</span>',
+    '<span class="t-output">MONAI Label Server v0.7 iniciado en localhost:8000</span>',
+    '<span class="t-output">[3D Slicer] Conexión establecida con el servidor MONAI Label</span>',
+    '<span class="t-comment"># Auto3DSeg procesando DICOM (input: imágenes + máscaras NIfTI)...</span>',
+    '<span class="t-comment"># NOTA: Grad-CAM NO es input de Auto3DSeg — solo guía visual del radiólogo</span>',
+    '<span class="t-output">Auto3DSeg inference: 47 iterations ............. done</span>',
+    '<span class="t-success">→ Máscara propuesta generada: PAC001_mask_proposal.nii.gz</span>',
+    '<span class="t-warn">⚠ Radiólogo revisando propuesta en 3D Slicer...</span>',
+    '<span class="t-output">[3D Slicer] Edición manual: 3 regiones corregidas por el radiólogo</span>',
+    '<span class="t-success">→ Máscara validada: PAC001_mask.nii.gz  |  Dice Score: 0.82 ✓</span>',
+    '<span class="t-output">Exportando a GLTF: PAC001_tumor.gltf ........... OK</span>',
+    '<span class="t-success">✓ Paso 2 completado — Segmentación 3D validada por radiólogo</span>',
+  ];
+
+  let i = 0;
+  const el = document.getElementById('term2');
+  el.innerHTML = '';
+  const t = setInterval(() => {
+    el.innerHTML += (i > 0 ? '\n' : '') + lines[i]; i++;
+    if (i >= lines.length) {
+      clearInterval(t);
+      completed[1] = true;
+      document.getElementById('val2').classList.add('show');
+      document.getElementById('pbn-1').classList.add('done');
+      btn.innerHTML = '<span class="run-icon">✓</span> Segmentación Completada';
+      btn.classList.add('done-btn');
+      setProgress(2, 100);
+      updateSummary();
+      renderJSON();
+    }
+  }, 200);
+}
+
+function runStep3() {
+  if (!completed[1]) { alert('Ejecuta el Paso 2 primero.'); return; }
+  const btn = document.getElementById('btn3');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Analizando biopsia...';
+
+  const lines = [
+    '<span class="t-prompt">$ </span><span class="t-cmd">qupath-script paso3_patologia.groovy --wsi ./data/PAC001_biopsy.svs</span>',
+    '<span class="t-comment"># Cargando imagen WSI (Whole Slide Image) de biopsia...</span>',
+    '<span class="t-comment"># NOTA: Pipeline independiente — NO usa datos del volumen 3D TAC/MRI</span>',
+    '<span class="t-output">WSI loaded: PAC001_biopsy.svs (42,000 x 38,000 px)</span>',
+    '<span class="t-output">MONAI Pathology classifier: processing tissue patches...</span>',
+    '<span class="t-output">Tissue classification: 847 patches analyzed</span>',
+    '<span class="t-success">→ Zona A: tejido necrótico (84.2% confianza)</span>',
+    '<span class="t-warn">→ Zona B: riesgo infiltración vascular = 85% ⚠ ALTO</span>',
+    '<span class="t-output">Integrating pathology metadata into GLTF JSON...</span>',
+    '<span class="t-success">→ Gemelo digital enriquecido: PAC001_gemelo.gltf</span>',
+    '<span class="t-success">→ JSON unificado: PAC001_patient.json (pasos 1+2+3)</span>',
+    '<span class="t-success">✓ Paso 3 completado — Dr. Andri validó resultados patológicos</span>',
+  ];
+
+  let i = 0;
+  const el = document.getElementById('term3');
+  el.innerHTML = '';
+  const t = setInterval(() => {
+    el.innerHTML += (i > 0 ? '\n' : '') + lines[i]; i++;
+    if (i >= lines.length) {
+      clearInterval(t);
+      completed[2] = true;
+      document.getElementById('val3').classList.add('show');
+      document.getElementById('pbn-2').classList.add('done');
+      btn.innerHTML = '<span class="run-icon">✓</span> Patología Completada';
+      btn.classList.add('done-btn');
+      setProgress(3, 100);
+      updateSummary();
+      renderJSON();
+    }
+  }, 200);
+}
+
+function runStep4() {
+  if (!completed[2]) { alert('Ejecuta el Paso 3 primero.'); return; }
+  const btn = document.getElementById('btn4');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Iniciando sesión XR...';
+
+  setTimeout(() => {
+    completed[3] = true;
+    document.getElementById('val4').classList.add('show');
+    document.getElementById('chatbot-demo').style.display = 'block';
+    document.getElementById('pbn-3').classList.add('done');
+    btn.innerHTML = '<span class="run-icon">✓</span> Gemelo Digital Listo';
+    btn.classList.add('done-btn');
+    setProgress(4, 100);
+    updateSummary();
+    renderJSON();
+  }, 2200);
+}
+
+renderJSON();
+</script>
+</body>
+</html>
